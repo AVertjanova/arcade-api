@@ -1,0 +1,27 @@
+{
+  "name": "arcade-api",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "node --watch --env-file=.env server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AVertjanova/arcade-api.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AVertjanova/arcade-api/issues"
+  },
+  "homepage": "https://github.com/AVertjanova/arcade-api#readme",
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23",
+    "mongodb": "^7.9.1"
+  }
+}
