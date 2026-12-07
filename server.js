@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { serve } from "@hono/node-server"
 import db from "./db/db.js"
+import battleship from "./routes/battleship.route.js"
 
 const app = new Hono();
 
@@ -21,6 +22,8 @@ app.post("/", async function(c){
     const logEntry = await createTestData();
     return c.text("recorded");
 })
+
+app.route('/api/battleship', battleship)
 
 serve({
     fetch: app.fetch,

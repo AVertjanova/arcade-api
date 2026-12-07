@@ -1,0 +1,115 @@
+
+import { createRandomBoard, checkPath, isValidHit, isGameComplete, updateBoard } from "@avertjanova/arcade-core"
+import { createNewBattleshipGame, retrieveBattleshipGameById, addBattleshipPlayer, updateGameState } from "../db/model/battleship.model.js";
+import { Hono } from "hono"
+
+const app = new Hono;
+
+app.post('/', async function(c){
+    //something with usernames
+    const user = c.req.param('username')
+    const body = await c.req.json();
+    const username  = body.username; 
+
+    const newGameId = await createNewBattleshipGame(username)
+
+    c.status(201);
+
+    return c.json({
+        newGameId: newGameId
+    })
+})
+
+app.get('/:id', async function(c){
+    const id = c.req.param('id');
+
+    const response = await retrieveBattleshipGameById(id)
+
+    if(response === null) {
+        c.status(404)
+        return c.json("Not entry value for id " + id)
+    }
+
+    return c.json(response);
+})
+
+app.post('/:id/players', async function(c){
+    const user = c.req.param('username')
+    const body = await c.req.json();
+    const username  = body.username; 
+    const id = c.req.param('id');
+
+
+    const curGame = await addBattleshipPlayer(username, id);
+
+    if(curGame === null) {
+        c.status(404)
+        return c.json("Game not found or already has a player ")
+    }
+
+    return c.json(curGame);
+})
+
+app.post('/:id/shots', async function(c) {
+    const id = c.req.param('id');
+    const body = await c.req.json();
+    const username = body.username; 
+    const row = body.row;
+    const col = body.col;
+
+    const curGame = await retrieveBattleshipGameById(id);
+
+    console.log(curGame.turn, curGame[curGame.turn], username);
+    if (curGame[curGame.turn] !== username){
+        return c.json("Not your turn");
+    }
+
+    if (curGame.status != "playing"){
+        return c.json("Not an active game");
+    }
+
+    if (row > 10 || col > 10){
+        return c.json("Hit is out of bounds");
+    }
+
+
+
+    if (curGame.turn == "player1"){
+        if (!isValidHit(curGame.board2, row, col)){
+            return c.json("Not a valid hit");
+        }
+        curGame.board2 = updateBoard(curGame.board2, row, col)
+        curGame.turn = curGame.turn === "player1" ? "player2" : "player1";
+        if (isGameComplete(curGame.board2)){
+            curGame.winner = "player1";
+            curGame.status = "done";
+            const updatedGame = await updateGameState(id, "board2", curGame.board2, curGame.turn, curGame.status, null);
+            return c.json("Player 1 wins", updatedGame.board2);
+        }
+        const updatedGame = await updateGameState(id, "board2", curGame.board2, curGame.turn, curGame.status, null);
+        return c.json(updatedGame.board2);
+    
+
+    } else {
+        if (!isValidHit(curGame.board1, row, col)){
+            return c.json("Not a valid hit");
+        }
+        curGame.board1 = updateBoard(curGame.board1, row, col)
+        curGame.turn = curGame.turn === "player1" ? "player2" : "player1";
+        if (isGameComplete(curGame.board1)){
+            curGame.winner = "player2";
+            curGame.status = "done";
+            const updatedGame = await updateGameState(id, "board1", curGame.board1, curGame.turn, curGame.status, curGame.winner);
+            return c.json("Player 2 wins", updatedGame.board1);
+        }
+        const updatedGame = await updateGameState(id, "board1", curGame.board1, curGame.turn, curGame.status, null);
+        return c.json(updatedGame.board1);
+    }
+
+})
+
+export default app;
+
+
+
+
