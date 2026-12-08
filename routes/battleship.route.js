@@ -1,13 +1,13 @@
 
 import { createRandomBoard, checkPath, isValidHit, isGameComplete, updateBoard } from "@avertjanova/arcade-core"
-import { createNewBattleshipGame, retrieveBattleshipGameById, addBattleshipPlayer, updateGameState } from "../db/model/battleship.model.js";
+import { createNewBattleshipGame, retrieveBattleshipGameById, addBattleshipPlayer, updateGameState, retrieveAllBattleshipGames, getGamesByStatus } from "../db/model/battleship.model.js";
 import { Hono } from "hono"
 
 const app = new Hono;
 
 app.post('/', async function(c){
     //something with usernames
-    const user = c.req.param('username')
+    //const user = c.req.param('username')
     const body = await c.req.json();
     const username  = body.username; 
 
@@ -22,8 +22,8 @@ app.post('/', async function(c){
 
 app.get('/:id', async function(c){
     const id = c.req.param('id');
-
-    const response = await retrieveBattleshipGameById(id)
+    console.log(id);
+    const response = await retrieveBattleshipGameById(id);
 
     if(response === null) {
         c.status(404)
@@ -106,6 +106,12 @@ app.post('/:id/shots', async function(c) {
         return c.json(updatedGame.board1);
     }
 
+})
+
+//get all games
+app.get("/", async function (c){
+    let dbResponse = await retrieveAllBattleshipGames();
+    return c.json(dbResponse)
 })
 
 export default app;

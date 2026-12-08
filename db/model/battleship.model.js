@@ -72,3 +72,13 @@ export async function updateGameState(id, boardNumber, board, turn, status, winn
 
 }
 
+export async function retrieveAllBattleshipGames() {
+    return await collection.find().toArray()
+}
+
+export async function getGamesByStatus(status){
+    return await collection.find({
+        status: status
+    }).toArray();
+}
+
