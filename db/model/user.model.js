@@ -1,36 +1,17 @@
 import { ObjectId } from "mongodb";
 import db from "../db.js"
 import { createNewSession } from "./sessions.model.js";
+import bcrypt from "bcrypt"
 
 const userCollection = db.collection('user');
 
-// app.post("/login", async function(c){
-//     const body = await c.req.json();
-//     const username = body.username;
-//     const password = body.password;
-
-//     //validate data
-
-//     const userDbData = await findUserByUsername(username);
-
-//     //validate
-
-//     if(userDbData.password === password){
-//         const sessionId =  await createNewSession(username)
-//         c.json({
-//             sessionId: sessionId
-//         }, 200)
-//     }
-
-//     return c.text("invalid username or password", 401)
-// })
-
-
 
 export async function createNewUser(username, password){
+    const hashedPass = await bcrypt.hash(password, 10);
+    
     const dbResponse = await userCollection.insertOne({
         username: username,
-        password: password,
+        password: hashedPass,
         createdOn: Date.now(),
     })
     return dbResponse.insertedId;
@@ -48,6 +29,15 @@ export async function findUserById(id){
 
 export async function findUserByUsername(username){
     return await userCollection.findOne({
-        username: username
+        username: username,
     })
+}
+
+export async function comparePasswords(username, password){
+    if (!username || !password){
+        return c.json("Invalud username or password", 401)
+    }
+    const user = await findUserByUsername(username);
+    return bcrypt.compare(password, user.password)
+
 }

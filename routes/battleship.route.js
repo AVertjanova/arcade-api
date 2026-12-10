@@ -1,6 +1,8 @@
 
 import { createRandomBoard, checkPath, isValidHit, isGameComplete, updateBoard } from "@avertjanova/arcade-core"
 import { createNewBattleshipGame, retrieveBattleshipGameById, addBattleshipPlayer, updateGameState, retrieveAllBattleshipGames, getGamesByStatus } from "../db/model/battleship.model.js";
+import { getSession } from "../db/model/sessions.model.js";
+import { getCookie } from "hono/cookie";
 import { Hono } from "hono"
 
 const app = new Hono;
@@ -8,9 +10,13 @@ const app = new Hono;
 app.post('/', async function(c){
     //something with usernames
     //const user = c.req.param('username')
-    const body = await c.req.json();
-    const username  = body.username; 
-
+    //const body = await c.req.json();
+    //const username  = body.username; 
+    const username = await userFromCookie(c);
+    console.log(username);
+    if (!username){
+        return c.json("No username", 401)
+    }
     const newGameId = await createNewBattleshipGame(username)
 
     c.status(201);
@@ -34,11 +40,14 @@ app.get('/:id', async function(c){
 })
 
 app.post('/:id/players', async function(c){
-    const user = c.req.param('username')
-    const body = await c.req.json();
-    const username  = body.username; 
+    //const user = c.req.param('username')
+    //const body = await c.req.json();
+    const username  = await userFromCookie(c); //body.username; 
     const id = c.req.param('id');
 
+    if (!username){
+        return c.json("No username", 401)
+    }
 
     const curGame = await addBattleshipPlayer(username, id);
 
@@ -53,9 +62,13 @@ app.post('/:id/players', async function(c){
 app.post('/:id/shots', async function(c) {
     const id = c.req.param('id');
     const body = await c.req.json();
-    const username = body.username; 
+    const username = await userFromCookie(c)//body.username; 
     const row = body.row;
     const col = body.col;
+
+    if (!username){
+        return c.json("No username", 401)
+    }
 
     const curGame = await retrieveBattleshipGameById(id);
 
@@ -113,6 +126,20 @@ app.get("/", async function (c){
     let dbResponse = await retrieveAllBattleshipGames();
     return c.json(dbResponse)
 })
+
+//get username from cookie
+export async function userFromCookie (c){
+    const sessionId = getCookie(c, "sessionId");
+    if (!sessionId){
+        return null;
+    }
+    const session = await getSession(sessionId);
+    if(!session){
+        return null;
+    }
+    return session.username;
+
+}
 
 export default app;
 

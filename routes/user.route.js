@@ -1,9 +1,22 @@
 import { Hono } from "hono";
-import { createNewUser, findUserById, findUserByUsername } from "../db/model/user.model.js"
-import { createNewSession } from "../db/model/sessions.model.js"
-
+import { createNewUser, findUserById, findUserByUsername, comparePasswords } from "../db/model/user.model.js"
+import { createNewSession, getSession, deleteSession } from "../db/model/sessions.model.js"
+import { getCookie } from "hono/cookie"
 
 const app = new Hono();
+
+app.get("/me", async function(c){
+    const sessionId = getCookie(c, "sessionId");
+    if (!sessionId){
+        return c.json("No cookie found", 401)
+    }
+    const session = await getSession(sessionId);
+    if(!session){
+        return c.json("No active session", 401);
+    }
+    return c.json({username: session.username});
+
+})
 
 app.get('.username/:username', async function(c){
     const username = c.req.param("username");
@@ -50,13 +63,13 @@ app.post("/login", async function(c){
     const password = body.password;
 
     //validate data
-
-    const userDbData = await findUserByUsername(username);
-
-    console.log(username, password, userDbData.password);
+    if (!username || !password){
+        return c.json("Missing username or password", 400);
+    }
+    //console.log(username, password, userDbData.password);
     //validate
 
-    if(userDbData.password === password){
+    if(await comparePasswords(username, password)){
         const sessionId =  await createNewSession(username)
         return c.json({
             sessionId: sessionId
@@ -65,5 +78,22 @@ app.post("/login", async function(c){
 
     return c.text("invalid username or password", 401)
 })
+
+app.post("/logout", async function(c){
+    const sessionId = getCookie(c, "sessionId");
+    if (!sessionId){
+        return c.json("No cookie found", 401)
+    }
+    const session = await getSession(sessionId);
+    if(!session){
+        return c.json("No active session", 401);
+    }
+    await deleteSession(sessionId);
+    return c.json(`/${session.username} has logged out`, 200 );
+
+})
+
+
+
 
 export default app;
