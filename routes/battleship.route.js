@@ -7,6 +7,7 @@ import { Hono } from "hono"
 
 const app = new Hono;
 
+//start a new game
 app.post('/', async function(c){
     //something with usernames
     //const user = c.req.param('username')
@@ -26,19 +27,48 @@ app.post('/', async function(c){
     })
 })
 
+//get a specific game
 app.get('/:id', async function(c){
     const id = c.req.param('id');
-    console.log(id);
-    const response = await retrieveBattleshipGameById(id);
+    //console.log(id);
+    const game = await retrieveBattleshipGameById(id);
 
-    if(response === null) {
+    if(game === null) {
         c.status(404)
         return c.json("Not entry value for id " + id)
     }
 
-    return c.json(response);
+    const user = await userFromCookie(c);
+
+    if(user === null || user != game.player1 && user != game.player2){
+        if (game.status != "done"){
+            return c.json("not a player", 401)
+        }
+        return c.json(game);
+    }
+
+    if(user === game.player1){
+        const view = {
+            ...game,
+            board1: game.board1,
+            board2: mask(game.board2)
+        }
+        return c.json(view, 200);
+    }
+
+    if(user === game.player2){
+        const view = {
+            ...game,
+            board1: mask(game.board1),
+            board2: game.board2
+        }
+        return c.json(view, 200);
+    }
+
+    return c.json("You shouldnt get here", 403);
 })
 
+//join as player 2
 app.post('/:id/players', async function(c){
     //const user = c.req.param('username')
     //const body = await c.req.json();
@@ -59,6 +89,7 @@ app.post('/:id/players', async function(c){
     return c.json(curGame);
 })
 
+//make a move
 app.post('/:id/shots', async function(c) {
     const id = c.req.param('id');
     const body = await c.req.json();
@@ -139,6 +170,18 @@ export async function userFromCookie (c){
     }
     return session.username;
 
+}
+
+export function mask(board){
+    const maskedBoard = board.map(row => [...row]);
+    for (let r = 0; r < maskedBoard.length; r++) {
+        for (let c = 0; c < maskedBoard[r].length; c++) {
+            if(maskedBoard[r][c] === 2 || maskedBoard[r][c] === 3 || maskedBoard[r][c] === 4 || maskedBoard[r][c]  === 5){
+                maskedBoard[r][c]  = 0
+            }
+        }
+    }
+    return maskedBoard;
 }
 
 export default app;
