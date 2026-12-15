@@ -35,9 +35,12 @@ export async function findUserByUsername(username){
 
 export async function comparePasswords(username, password){
     if (!username || !password){
-        return c.json("Invalud username or password", 401)
+        return false;
     }
     const user = await findUserByUsername(username);
+    if (!user){
+        return false
+    }
     return bcrypt.compare(password, user.password)
 
 }

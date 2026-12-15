@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { createNewUser, findUserById, findUserByUsername, comparePasswords } from "../db/model/user.model.js"
 import { createNewSession, getSession, deleteSession } from "../db/model/sessions.model.js"
 import { getCookie } from "hono/cookie"
+import { sign, verify } from "hono/jwt";
 
 const app = new Hono();
 
@@ -93,6 +94,25 @@ app.post("/logout", async function(c){
 
 })
 
+app.post("/ticket", async function(c){
+    const sessionId = getCookie(c, "sessionId");
+    if (!sessionId){
+        return c.json("No cookie found", 401)
+    }
+    const session = await getSession(sessionId);
+    if(!session){
+        return c.json("No active session", 401);
+    }
+
+    const ticket = await sign(
+        { username: session.username, exp: Math.floor(Date.now() / 1000) + 30 },
+        process.env.TICKET_SECRET
+    );
+
+    return c.json({ticket: ticket});
+    
+
+})
 
 
 
