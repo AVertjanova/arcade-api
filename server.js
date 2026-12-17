@@ -7,6 +7,7 @@ import user from "./routes/user.route.js"
 import { WebSocketServer } from "ws";
 import { verify } from "hono/jwt";
 import diamant  from './routes/diamant.route.js'
+import { joinGame, handleMessage, leave } from "./sockets/game.socket.js";
 
 
 const app = new Hono();
@@ -33,15 +34,15 @@ app.route('/api/battleship', battleship);
 app.route('/api/user', user)
 
 //I used cookies instead of tokens, does this still work? How do I convert it to cookies?
-async function usernameFromToken(token) {
-    try {
-        const secret = process.env.JWT_SECRET;
-        const login = await verify(token, secret, 'HS256');
-        return login.username;
-    } catch (e) {
-        return null;
-    }
-}
+// async function usernameFromToken(token) {
+//     try {
+//         const secret = process.env.JWT_SECRET;
+//         const login = await verify(token, secret, 'HS256');
+//         return login.username;
+//     } catch (e) {
+//         return null;
+//     }
+// }
 
 // onOpen
 // -identify user
@@ -63,19 +64,20 @@ async function usernameFromToken(token) {
 
 
 function socketEventHandler(c) {
-    const conn = { ws: null, username: null, gameId: null };
-        const token = getCookie(c, 'token'); //make this cookie?
-        const gameId = c.req.query('gameId');
+    const gameId = c.req.query('gameId');
+    const conn = { ws: null, username: null, gameId: gameId};
+        //const token = getCookie(c, 'token'); //make this cookie?
+        
         return {
             onOpen: async function (e, ws) {
                 conn.ws = ws;
-                let username = await usernameFromToken(token);
-                console.log(`username from cookie: ${username}`);
-                if (!username) {
-                    return ws.close(4001, "INvalid user credentials");
-                }
-                conn.username = username;
-                joinGame(conn, gameId);
+                // let username = await usernameFromToken(token);
+                // console.log(`username from cookie: ${username}`);
+                // if (!username) {
+                //     return ws.close(4001, "INvalid user credentials");
+                // }
+                //conn.username = username;
+                //joinGame(conn, gameId);
             },
             onMessage: function (e) { handleMessage(conn, e.data); },
             onClose: function () { leave(conn); },
@@ -86,7 +88,7 @@ function socketEventHandler(c) {
     }
 
 // https://localhost:3000/ws?gameId=1234
-app.get('/ws/', upgradeWebSocket(socketEventHandler))
+app.get('/ws', upgradeWebSocket(socketEventHandler))
 
 
 
