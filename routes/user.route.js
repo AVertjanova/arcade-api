@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createNewUser, findUserById, findUserByUsername, comparePasswords } from "../db/model/user.model.js"
+import { createNewUser, findUserById, findUserByUsername, comparePasswords, createNewGithubUser } from "../db/model/user.model.js"
 import { createNewSession, getSession, deleteSession } from "../db/model/sessions.model.js"
 import { getCookie } from "hono/cookie"
 import { sign, verify } from "hono/jwt";
@@ -78,6 +78,43 @@ app.post("/login", async function(c){
     }
 
     return c.text("invalid username or password", 401)
+})
+
+app.post("/github-login", async function (c) {
+    const body = await c.req.json();
+    const accessToken = body.accessToken;
+    if (!accessToken){
+        return c.json("No access token.", 400)
+    }
+
+    const res = await fetch("https://api.github.com/user/emails", {
+        method: "GET",
+        headers: {"authorization": "Bearer " + accessToken, "accept": "application/json"}
+    });
+
+    if (!res.ok){
+        return c.json("Something went wrong", 401)
+    }
+
+    const list = await res.json();
+
+    const object = list.find(e => e.primary && e.verified);
+    if (!object){
+        return c.json( "No email found", 400)
+    }
+    const email = object.email;
+
+    const user = await findUserByUsername(email);
+    if (!user){
+        const user = await createNewGithubUser(email);
+    }
+
+    const sessionId =  await createNewSession(email)
+        return c.json({
+            sessionId: sessionId
+        }, 200)
+
+
 })
 
 app.post("/logout", async function(c){

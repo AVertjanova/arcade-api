@@ -17,6 +17,14 @@ export async function createNewUser(username, password){
     return dbResponse.insertedId;
 }
 
+export async function createNewGithubUser(email){
+    const dbResponse = await userCollection.insertOne({
+        username: email,
+        createdOn: Date.now()
+    })
+    return dbResponse.insertedId;
+}
+
 export async function findUserById(id){
     return await userCollection.findOne({
         _id: new ObjectId(id),
@@ -39,8 +47,13 @@ export async function comparePasswords(username, password){
     }
     const user = await findUserByUsername(username);
     if (!user){
-        return false
+        return false;
     }
+
+    if (!user.password){
+        return false;
+    }
+
     return bcrypt.compare(password, user.password)
 
 }
